@@ -1,6 +1,7 @@
 #!/usr/bin/env python
-
 import wx
+import csv
+from wx import grid
 
 class HelloFrame(wx.Frame):
 
@@ -11,16 +12,17 @@ class HelloFrame(wx.Frame):
         # create a panel in the frame
         pnl = wx.Panel(self)
 
-        # put some text with a larger bold font on it
-        st = wx.StaticText(pnl, label="Hello, Welcome to Inventory Manager!\nEnter data or import Json to start")
-        font = st.GetFont()
-        font.PointSize += 10
-        font = font.Bold()
-        st.SetFont(font)
 
-        # and create a sizer to manage the layout of child widgets
+        #Added a box to show user instructions
+        wx.MessageBox("Hello, Welcome to Inventory Manager!\nEnter data or import CSV to start",
+                      "Inventory Manager",wx.OK|wx.ICON_INFORMATION)
+
+        self.myGrid = wx.grid.Grid(pnl)
+        self.myGrid.CreateGrid(12, 8)
+        self.myGrid.SetGridLineColour(wx.BLACK)
+
         sizer = wx.BoxSizer(wx.VERTICAL)
-        sizer.Add(st, wx.SizerFlags().Border(wx.TOP|wx.LEFT, 25))
+        sizer.Add(self.myGrid, 1, wx.EXPAND)
         pnl.SetSizer(sizer)
 
         # create a menu bar
@@ -60,8 +62,8 @@ class HelloFrame(wx.Frame):
         # triggered from the keyboard.
         menuBar = wx.MenuBar()
         menuBar.Append(fileMenu, "&File")
-        menuBar.Append(helpMenu, "&Help")
         menuBar.Append(modifyMenu, "&Modify")
+        menuBar.Append(helpMenu, "&Help")
 
         # Give the menu bar to the frame
         self.SetMenuBar(menuBar)
@@ -95,11 +97,37 @@ class HelloFrame(wx.Frame):
                       wx.OK|wx.ICON_INFORMATION)
 
     def onOpen(self, event):
-        # Create the dialog with: Parent, Message, Default Dir, Default File, Wildcard, Style
-        with wx.FileDialog(self, "Open File", wildcard="TXT files (*.txt)|*.txt",
+        with wx.FileDialog(self, "Open CSV File", wildcard="CSV files (*.csv)|*.csv",
                            style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST) as fileDialog:
+
             if fileDialog.ShowModal() == wx.ID_CANCEL:
-                return  # User canceled
+                return
+
+            with open(fileDialog.GetPath(), 'r', encoding='utf-8') as file:
+                data = list(csv.reader(file, delimiter=','))  # load all data first
+
+                # Determine required size
+                rows = len(data)
+                cols = max(len(row) for row in data) if rows > 0 else 0
+
+                # Resize rows
+                current_rows = self.myGrid.GetNumberRows()
+                if rows > current_rows:
+                    self.myGrid.AppendRows(rows - current_rows)
+                elif rows < current_rows:
+                    self.myGrid.DeleteRows(0, current_rows - rows)
+
+                # Resize columns
+                current_cols = self.myGrid.GetNumberCols()
+                if cols > current_cols:
+                    self.myGrid.AppendCols(cols - current_cols)
+                elif cols < current_cols:
+                    self.myGrid.DeleteCols(0, current_cols - cols)
+
+                # Fill data
+                for r, row in enumerate(data):
+                    for c, value in enumerate(row):
+                        self.myGrid.SetCellValue(r, c, value)
 
     def onSave(self, event):
         pass
