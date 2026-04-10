@@ -44,16 +44,15 @@ class HelloFrame(wx.Frame):
         # label
         exitItem = fileMenu.Append(wx.ID_EXIT)
         saveItem = fileMenu.Append(wx.ID_SAVE)
-        loadItem = fileMenu.Append(wx.ID_FILE, 'Load File')
-
+        loadItem = fileMenu.Append(wx.ID_OPEN, 'Load File')
         # Now a help menu for the about item
         helpMenu = wx.Menu()
         aboutItem = helpMenu.Append(wx.ID_ABOUT)
 
         #make modify menu for modifying traits
         modifyMenu = wx.Menu()
-        AddItem = modifyMenu.Append(wx.ID_ABOUT, 'Add Items')
-        RemoveItem = modifyMenu.Append(wx.ID_ABOUT, 'Remove Items')
+        AddItem = modifyMenu.Append(wx.ID_ANY, 'Add Items')
+        RemoveItem = modifyMenu.Append(wx.ID_ANY, 'Remove Items')
 
         # Make the menu bar and add the two menus to it. The '&' defines
         # that the next letter is the "mnemonic" for the menu item. On the
@@ -73,7 +72,7 @@ class HelloFrame(wx.Frame):
 
         #File
         self.Bind(wx.EVT_MENU, self.OnExit,  exitItem)
-        self.Bind(wx.EVT_MENU, (lambda x : x), saveItem)
+        self.Bind(wx.EVT_MENU, self.onSave, saveItem)
         self.Bind(wx.EVT_MENU, self.onOpen, loadItem)
 
         #About
@@ -81,8 +80,8 @@ class HelloFrame(wx.Frame):
 
         #Modify
         #modification needed in the future
-        self.Bind(wx.EVT_MENU, (lambda x : x), AddItem)
-        self.Bind(wx.EVT_MENU, (lambda x : x), RemoveItem)
+        self.Bind(wx.EVT_MENU,self.onAdd, AddItem)
+        self.Bind(wx.EVT_MENU,self.onRemove, RemoveItem)
 
 
     def OnExit(self, event):
@@ -92,7 +91,7 @@ class HelloFrame(wx.Frame):
     def OnAbout(self, event):
         """Display an About Dialog"""
         wx.MessageBox("This is a wxPython Hello World sample",
-                      "About Hello World 2",
+                      "Inventory Manager",
                       wx.OK|wx.ICON_INFORMATION)
 
     def onOpen(self, event):
@@ -102,11 +101,20 @@ class HelloFrame(wx.Frame):
             if fileDialog.ShowModal() == wx.ID_CANCEL:
                 return  # User canceled
 
+    def onSave(self, event):
+        pass
+
+    def onAdd(self, event):
+        pass
+
+    def onRemove(self, event):
+        pass
+
 
 if __name__ == '__main__':
     # When this module is run (not imported) then create the app, the
     # frame, show it, and start the event loop.
     app = wx.App()
-    frm = HelloFrame(None, title='Hello World 2')
+    frm = HelloFrame(None, title='Inventory Manager')
     frm.Show()
     app.MainLoop()
