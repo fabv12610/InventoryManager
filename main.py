@@ -197,14 +197,14 @@ class HelloFrame(wx.Frame):
             if new_rows > current_rows:
                 self.myGrid.AppendRows(new_rows - current_rows)
             elif new_rows < current_rows:
-                self.myGrid.DeleteRows(0, current_rows - new_rows)
+                self.myGrid.DeleteRows(current_rows-new_rows, current_rows - new_rows)
 
             # Resize columns
             current_cols = self.myGrid.GetNumberCols()
             if new_cols > current_cols:
                 self.myGrid.AppendCols(new_cols - current_cols)
             elif new_cols < current_cols:
-                self.myGrid.DeleteCols(0, current_cols - new_cols)
+                self.myGrid.DeleteCols(current_cols - new_cols, current_cols - new_cols)
 
         dlg.Destroy()
 
