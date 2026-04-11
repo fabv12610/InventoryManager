@@ -21,6 +21,8 @@ class HelloFrame(wx.Frame):
         self.myGrid = wx.grid.Grid(pnl)
         self.myGrid.CreateGrid(12, 8)
         self.myGrid.SetGridLineColour(wx.BLACK)
+        self.myGrid.Bind(grid.EVT_GRID_CELL_LEFT_DCLICK, self.changeTopColumn)
+        self.myGrid.Bind(grid.EVT_GRID_LABEL_LEFT_DCLICK, self.onLabelDClick)
 
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(self.myGrid, 1, wx.EXPAND)
@@ -140,6 +142,8 @@ class HelloFrame(wx.Frame):
                     for c, value in enumerate(row):
                         self.myGrid.SetCellValue(r, c, value)
 
+                self.myGrid.AutoSizeColumns()
+
         self.SetStatusText(f"Opened: {self.currentFile.split('/')[-1].split('\\')[-1]}")
 
     def getGridData(self):
@@ -214,6 +218,25 @@ class HelloFrame(wx.Frame):
         self.SetStatusText(f'Modifying Table Complete: {rows} Rows and {cols} Columns')
 
         dlg.Destroy()
+
+    def changeTopColumn(self, event):
+        row = event.GetRow()
+        col = event.GetCol()
+
+        value = self.myGrid.GetCellValue(row, col)
+
+        self.SetStatusText(f"Double-clicked cell ({row}, {col}) with value: {value}")
+
+        event.Skip()  # lets default behavior (like editing) still happen
+
+    def onLabelDClick(self, event):
+        col = event.GetCol()
+
+        dlg = wx.TextEntryDialog(self, 'Enter New Column Name', 'Rename Dialog')
+
+        if dlg.ShowModal() == wx.ID_OK:
+            self.SetStatusText(f'Renamed Column Name: {self.myGrid.GetColLabelValue(col)} to {dlg.GetValue()}')
+            self.myGrid.SetColLabelValue(col, dlg.GetValue())
 
 class ModifyDialog(wx.Dialog):
     def __init__(self, parent, title, rows, cols):
