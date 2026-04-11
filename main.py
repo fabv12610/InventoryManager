@@ -10,6 +10,7 @@ class HelloFrame(wx.Frame):
         super(HelloFrame, self).__init__(*args, **kw)
 
         # create a panel in the frame
+        self.currentFile = None
         pnl = wx.Panel(self)
 
 
@@ -46,6 +47,7 @@ class HelloFrame(wx.Frame):
         # label
         exitItem = fileMenu.Append(wx.ID_EXIT)
         saveItem = fileMenu.Append(wx.ID_SAVE)
+        saveAsItem = fileMenu.Append(wx.ID_SAVEAS)
         loadItem = fileMenu.Append(wx.ID_OPEN, 'Load File')
         # Now a help menu for the about item
         helpMenu = wx.Menu()
@@ -75,6 +77,7 @@ class HelloFrame(wx.Frame):
         #File
         self.Bind(wx.EVT_MENU, self.OnExit,  exitItem)
         self.Bind(wx.EVT_MENU, self.onSave, saveItem)
+        self.Bind(wx.EVT_MENU, self.onSaveAs, saveAsItem)
         self.Bind(wx.EVT_MENU, self.onOpen, loadItem)
 
         #About
@@ -104,6 +107,8 @@ class HelloFrame(wx.Frame):
             if fileDialog.ShowModal() == wx.ID_CANCEL:
                 return
 
+            self.currentFile = fileDialog.GetPath()
+
             with open(fileDialog.GetPath(), 'r', encoding='utf-8') as file:
                 data = list(csv.reader(file, delimiter=','))
 
@@ -113,10 +118,10 @@ class HelloFrame(wx.Frame):
                 # Separate header and body
                 # Separate header and body
                 header = data[0]
-                body = [row[1:] for row in data[1:]]
+                body = data[1:]
 
                 rows = len(body)
-                cols = len(header) - 1
+                cols = len(header)
 
                 # Resize rows
                 current_rows = self.myGrid.GetNumberRows()
@@ -133,20 +138,54 @@ class HelloFrame(wx.Frame):
                     self.myGrid.DeleteCols(0, current_cols - cols)
 
                 # Set column labels (skip first column)
-                for c, label in enumerate(header[1:]):
+                for c, label in enumerate(header):
                     self.myGrid.SetColLabelValue(c, label)
-
-                # Set row labels (use original first column)
-                for r, row in enumerate(data[1:]):
-                    self.myGrid.SetRowLabelValue(r, row[0])
 
                 # Fill data
                 for r, row in enumerate(body):
                     for c, value in enumerate(row):
                         self.myGrid.SetCellValue(r, c, value)
 
+    def getGridData(self):
+        rows = self.myGrid.GetNumberRows()
+        cols = self.myGrid.GetNumberCols()
+
+        header = [self.myGrid.GetColLabelValue(c) for c in range(cols)]
+        data = [header]
+
+        for r in range(rows):
+            row_data = []
+            for c in range(cols):
+                row_data.append(self.myGrid.GetCellValue(r, c))
+            data.append(row_data)
+
+        return data
+
     def onSave(self, event):
-        pass
+        if not hasattr(self, "currentFile"):
+            return self.onSaveAs(event)
+
+        data = self.getGridData()
+
+        with open(self.currentFile, 'w', newline='', encoding='utf-8') as file:
+            writer = csv.writer(file)
+            writer.writerows(data)
+
+    def onSaveAs(self, event):
+        with wx.FileDialog(self, "Save CSV File",
+                           wildcard="CSV files (*.csv)|*.csv",
+                           style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as fileDialog:
+            if fileDialog.ShowModal() == wx.ID_CANCEL:
+                return
+
+            path = fileDialog.GetPath()
+            data = self.getGridData()
+
+            with open(path, 'w', newline='', encoding='utf-8') as file:
+                writer = csv.writer(file)
+                writer.writerows(data)
+
+            self.currentFile = path
 
     def onAdd(self, event):
         pass
