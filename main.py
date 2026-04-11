@@ -33,7 +33,6 @@ class HelloFrame(wx.Frame):
         self.CreateStatusBar()
         self.SetStatusText("Welcome to wxPython!")
 
-
     def makeMenuBar(self):
         """
         A menu bar is composed of menus, which are composed of menu items.
@@ -55,8 +54,7 @@ class HelloFrame(wx.Frame):
 
         #make modify menu for modifying traits
         modifyMenu = wx.Menu()
-        AddItem = modifyMenu.Append(wx.ID_ANY, 'Add Items')
-        RemoveItem = modifyMenu.Append(wx.ID_ANY, 'Remove Items')
+        ModifyItem = modifyMenu.Append(wx.ID_ANY, 'Modify Items')
 
         # Make the menu bar and add the two menus to it. The '&' defines
         # that the next letter is the "mnemonic" for the menu item. On the
@@ -85,9 +83,7 @@ class HelloFrame(wx.Frame):
 
         #Modify
         #modification needed in the future
-        self.Bind(wx.EVT_MENU,self.onAdd, AddItem)
-        self.Bind(wx.EVT_MENU,self.onRemove, RemoveItem)
-
+        self.Bind(wx.EVT_MENU,self.onModify, ModifyItem)
 
     def OnExit(self, event):
         """Close the frame, terminating the application."""
@@ -162,7 +158,7 @@ class HelloFrame(wx.Frame):
         return data
 
     def onSave(self, event):
-        if not hasattr(self, "currentFile"):
+        if not self.currentFile:
             return self.onSaveAs(event)
 
         data = self.getGridData()
@@ -187,11 +183,74 @@ class HelloFrame(wx.Frame):
 
             self.currentFile = path
 
-    def onAdd(self, event):
-        pass
+    def onModify(self, event):
+        rows = self.myGrid.GetNumberRows()
+        cols = self.myGrid.GetNumberCols()
 
-    def onRemove(self, event):
-        pass
+        dlg = ModifyDialog(self, 'Modify CSV File', rows, cols)
+
+        if dlg.ShowModal() == wx.ID_OK:
+            new_rows, new_cols = dlg.getVals()
+
+            # Resize rows
+            current_rows = self.myGrid.GetNumberRows()
+            if new_rows > current_rows:
+                self.myGrid.AppendRows(new_rows - current_rows)
+            elif new_rows < current_rows:
+                self.myGrid.DeleteRows(0, current_rows - new_rows)
+
+            # Resize columns
+            current_cols = self.myGrid.GetNumberCols()
+            if new_cols > current_cols:
+                self.myGrid.AppendCols(new_cols - current_cols)
+            elif new_cols < current_cols:
+                self.myGrid.DeleteCols(0, current_cols - new_cols)
+
+        dlg.Destroy()
+
+class ModifyDialog(wx.Dialog):
+    def __init__(self, parent, title, rows, cols):
+        super(ModifyDialog, self).__init__(parent, title=title, size=(300, 200))
+        self.parent = parent
+        panel = wx.Panel(self)
+
+        # Main vertical layout
+        main_sizer = wx.BoxSizer(wx.VERTICAL)
+
+        # Row controls
+        row_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        self.rowLabel = wx.StaticText(panel, label="Rows:")
+        self.modifyRows = wx.SpinCtrl(panel, min=0, max=1000, initial=rows)
+
+        row_sizer.Add(self.rowLabel, 0, wx.ALL | wx.CENTER, 5)
+        row_sizer.Add(self.modifyRows, 1, wx.ALL | wx.EXPAND, 5)
+
+        # Column controls
+        col_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        self.colLabel = wx.StaticText(panel, label="Columns:")
+        self.modifyCol = wx.SpinCtrl(panel, min=0, max=1000, initial=cols)
+
+        col_sizer.Add(self.colLabel, 0, wx.ALL | wx.CENTER, 5)
+        col_sizer.Add(self.modifyCol, 1, wx.ALL | wx.EXPAND, 5)
+
+        # Buttons
+        btn_sizer = wx.StdDialogButtonSizer()
+        ok_btn = wx.Button(panel, wx.ID_OK)
+        cancel_btn = wx.Button(panel, wx.ID_CANCEL)
+        btn_sizer.AddButton(ok_btn)
+        btn_sizer.AddButton(cancel_btn)
+        btn_sizer.Realize()
+
+        # Add everything to main layout
+        main_sizer.Add(row_sizer, 0, wx.ALL | wx.EXPAND, 5)
+        main_sizer.Add(col_sizer, 0, wx.ALL | wx.EXPAND, 5)
+        main_sizer.Add(btn_sizer, 0, wx.ALL | wx.CENTER, 10)
+
+        panel.SetSizer(main_sizer)
+
+    def getVals(self):
+        return [self.modifyRows.GetValue(), self.modifyCol.GetValue()]
+
 
 
 if __name__ == '__main__':
