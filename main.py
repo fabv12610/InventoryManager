@@ -14,8 +14,8 @@ class HelloFrame(wx.Frame):
 
 
         #Added a box to show user instructions
-        wx.MessageBox("Hello, Welcome to Inventory Manager!\nEnter data or import CSV to start",
-                      "Inventory Manager",wx.OK|wx.ICON_INFORMATION)
+#        wx.MessageBox("Hello, Welcome to Inventory Manager!\nEnter data or import CSV to start",
+#                      "Inventory Manager",wx.OK|wx.ICON_INFORMATION)
 
         self.myGrid = wx.grid.Grid(pnl)
         self.myGrid.CreateGrid(12, 8)
@@ -97,18 +97,26 @@ class HelloFrame(wx.Frame):
                       wx.OK|wx.ICON_INFORMATION)
 
     def onOpen(self, event):
-        with wx.FileDialog(self, "Open CSV File", wildcard="CSV files (*.csv)|*.csv",
+        with wx.FileDialog(self, "Open CSV File",
+                           wildcard="CSV files (*.csv)|*.csv",
                            style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST) as fileDialog:
 
             if fileDialog.ShowModal() == wx.ID_CANCEL:
                 return
 
             with open(fileDialog.GetPath(), 'r', encoding='utf-8') as file:
-                data = list(csv.reader(file, delimiter=','))  # load all data first
+                data = list(csv.reader(file, delimiter=','))
 
-                # Determine required size
-                rows = len(data)
-                cols = max(len(row) for row in data) if rows > 0 else 0
+                if not data:
+                    return  # empty file, nothing to load
+
+                # Separate header and body
+                # Separate header and body
+                header = data[0]
+                body = [row[1:] for row in data[1:]]
+
+                rows = len(body)
+                cols = len(header) - 1
 
                 # Resize rows
                 current_rows = self.myGrid.GetNumberRows()
@@ -124,8 +132,16 @@ class HelloFrame(wx.Frame):
                 elif cols < current_cols:
                     self.myGrid.DeleteCols(0, current_cols - cols)
 
+                # Set column labels (skip first column)
+                for c, label in enumerate(header[1:]):
+                    self.myGrid.SetColLabelValue(c, label)
+
+                # Set row labels (use original first column)
+                for r, row in enumerate(data[1:]):
+                    self.myGrid.SetRowLabelValue(r, row[0])
+
                 # Fill data
-                for r, row in enumerate(data):
+                for r, row in enumerate(body):
                     for c, value in enumerate(row):
                         self.myGrid.SetCellValue(r, c, value)
 
