@@ -31,7 +31,7 @@ class HelloFrame(wx.Frame):
 
         # and a status bar
         self.CreateStatusBar()
-        self.SetStatusText("Welcome to wxPython!")
+        self.SetStatusText("Welcome to Inventory Manager!")
 
     def makeMenuBar(self):
         """
@@ -82,16 +82,14 @@ class HelloFrame(wx.Frame):
         self.Bind(wx.EVT_MENU, self.OnAbout, aboutItem)
 
         #Modify
-        #modification needed in the future
         self.Bind(wx.EVT_MENU,self.onModify, ModifyItem)
 
     def OnExit(self, event):
-        """Close the frame, terminating the application."""
         self.Close(True)
 
     def OnAbout(self, event):
         """Display an About Dialog"""
-        wx.MessageBox("This is a wxPython Hello World sample",
+        wx.MessageBox("This is a wxPython Inventory Manager sample",
                       "Inventory Manager",
                       wx.OK|wx.ICON_INFORMATION)
 
@@ -142,6 +140,8 @@ class HelloFrame(wx.Frame):
                     for c, value in enumerate(row):
                         self.myGrid.SetCellValue(r, c, value)
 
+        self.SetStatusText(f"Opened: {self.currentFile.split('/')[-1].split('\\')[-1]}")
+
     def getGridData(self):
         rows = self.myGrid.GetNumberRows()
         cols = self.myGrid.GetNumberCols()
@@ -167,6 +167,8 @@ class HelloFrame(wx.Frame):
             writer = csv.writer(file)
             writer.writerows(data)
 
+        self.SetStatusText('Saved File')
+
     def onSaveAs(self, event):
         with wx.FileDialog(self, "Save CSV File",
                            wildcard="CSV files (*.csv)|*.csv",
@@ -183,7 +185,10 @@ class HelloFrame(wx.Frame):
 
             self.currentFile = path
 
+        self.SetStatusText(f'Saved File to: {self.currentFile}')
+
     def onModify(self, event):
+        self.SetStatusText("Modifying Table")
         rows = self.myGrid.GetNumberRows()
         cols = self.myGrid.GetNumberCols()
 
@@ -205,6 +210,8 @@ class HelloFrame(wx.Frame):
                 self.myGrid.AppendCols(new_cols - current_cols)
             elif new_cols < current_cols:
                 self.myGrid.DeleteCols(current_cols - new_cols, current_cols - new_cols)
+
+        self.SetStatusText(f'Modifying Table Complete: {rows} Rows and {cols} Columns')
 
         dlg.Destroy()
 
@@ -250,8 +257,6 @@ class ModifyDialog(wx.Dialog):
 
     def getVals(self):
         return [self.modifyRows.GetValue(), self.modifyCol.GetValue()]
-
-
 
 if __name__ == '__main__':
     # When this module is run (not imported) then create the app, the
