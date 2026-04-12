@@ -13,16 +13,12 @@ class HelloFrame(wx.Frame):
         self.currentFile = None
         pnl = wx.Panel(self)
 
-
-        #Added a box to show user instructions
-#        wx.MessageBox("Hello, Welcome to Inventory Manager!\nEnter data or import CSV to start",
-#                      "Inventory Manager",wx.OK|wx.ICON_INFORMATION)
-
         self.myGrid = wx.grid.Grid(pnl)
         self.myGrid.CreateGrid(12, 8)
         self.myGrid.SetGridLineColour(wx.BLACK)
         self.myGrid.Bind(grid.EVT_GRID_CELL_LEFT_DCLICK, self.changeTopColumn)
         self.myGrid.Bind(grid.EVT_GRID_LABEL_LEFT_DCLICK, self.onLabelDClick)
+        self.myGrid.Bind(grid.EVT_GRID_COL_SORT, self.onLabelClick)
 
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(self.myGrid, 1, wx.EXPAND)
@@ -223,21 +219,77 @@ class HelloFrame(wx.Frame):
         row = event.GetRow()
         col = event.GetCol()
 
-        value = self.myGrid.GetCellValue(row, col)
+        try:
+            value = self.myGrid.GetCellValue(row, col)
 
-        self.SetStatusText(f"Double-clicked cell ({row}, {col}) with value: {value}")
+            self.SetStatusText(f"Double-clicked cell ({row}, {col}) with value: {value}")
 
-        event.Skip()  # lets default behavior (like editing) still happen
+            event.Skip()
+        except Exception as e:
+            wx.MessageBox(f'Error has occurred:\n{e}', 'Error', wx.OK | wx.ICON_ERROR)
 
     def onLabelDClick(self, event):
         col = event.GetCol()
 
-        dlg = wx.TextEntryDialog(self, 'Enter New Column Name', 'Rename Dialog')
+        if col == -1:
+            return  # clicked row label or corner, ignore
 
-        if dlg.ShowModal() == wx.ID_OK:
-            self.SetStatusText(f'Renamed Column Name: {self.myGrid.GetColLabelValue(col)} to {dlg.GetValue()}')
-            self.myGrid.SetColLabelValue(col, dlg.GetValue())
+        try:
+            with wx.TextEntryDialog(self, 'Enter New Column Name', 'Rename Dialog') as dlg:
+                if dlg.ShowModal() == wx.ID_OK:
+                    old_name = self.myGrid.GetColLabelValue(col)
+                    new_name = dlg.GetValue()
 
+                    self.myGrid.SetColLabelValue(col, new_name)
+                    self.SetStatusText(f'Renamed Column Name: "{old_name}" to "{new_name}"')
+
+        except Exception as e:
+            wx.MessageBox(f'Error has occurred:\n{e}', 'Error', wx.OK | wx.ICON_ERROR)
+
+    def onLabelClick(self, event):
+        col = event.GetCol()
+
+        if col == -1:
+            return
+
+        try:
+            rows = self.myGrid.GetNumberRows()
+            cols = self.myGrid.GetNumberCols()
+
+            # Store sort state if it doesn't exist yet
+            if not hasattr(self, "sortStates"):
+                self.sortStates = {}
+
+            # Toggle direction (default = ascending)
+            ascending = self.sortStates.get(col, True)
+            self.sortStates[col] = not ascending
+
+            # Extract data
+            data = []
+            for r in range(rows):
+                row_data = []
+                for c in range(cols):
+                    row_data.append(self.myGrid.GetCellValue(r, c))
+                data.append(row_data)
+
+            # Sorting logic (numeric if possible, otherwise string)
+            def sort_key(row):
+                value = row[col]
+                try:
+                    return float(value)
+                except ValueError:
+                    return value.lower()  # case-insensitive text sort
+
+            data.sort(key=sort_key, reverse=not ascending)
+
+            # Write back sorted data
+            for r in range(rows):
+                for c in range(cols):
+                    self.myGrid.SetCellValue(r, c, data[r][c])
+
+        except Exception as e:
+            wx.MessageBox(f'Error has occurred:\n{e}', 'Error', wx.OK | wx.ICON_ERROR)
+            
 class ModifyDialog(wx.Dialog):
     def __init__(self, parent, title, rows, cols):
         super(ModifyDialog, self).__init__(parent, title=title, size=(300, 200))
